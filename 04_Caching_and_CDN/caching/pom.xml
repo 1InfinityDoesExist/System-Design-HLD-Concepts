@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>com.codivora.education.05.04_caching_and_cdn</groupId>
+    <artifactId>hld-caching-examples</artifactId>
+    <version>1.0.0</version>
+  </parent>
+  <artifactId>caching</artifactId>
+</project>
