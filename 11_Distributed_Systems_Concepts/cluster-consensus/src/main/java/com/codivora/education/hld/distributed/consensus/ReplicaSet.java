@@ -1,5 +1,6 @@
 package com.codivora.education.hld.distributed.consensus;
 
+import java.util.Arrays;
 import java.util.List;
 
 public final class ReplicaSet {
@@ -12,29 +13,18 @@ public final class ReplicaSet {
       throw new IllegalArgumentException("need at least one replica");
     }
     this.store = new VersionedValue[n];
-    for (int i = 0; i < n; i++) {
-      store[i] = new VersionedValue(initialValue, 1);
-    }
+    Arrays.setAll(store, i -> new VersionedValue(initialValue, 1));
   }
 
   public void write(List<Integer> targets, String value, int version) {
-    for (int index : targets) {
-      store[index] = new VersionedValue(value, version);
-    }
+    targets.forEach(index -> store[index] = new VersionedValue(value, version));
   }
 
   public VersionedValue read(List<Integer> from) {
-    VersionedValue newest = null;
-    for (int index : from) {
-      VersionedValue candidate = store[index];
-      if (newest == null || candidate.version() > newest.version()) {
-        newest = candidate;
-      }
-    }
-    if (newest == null) {
-      throw new IllegalArgumentException("read set must not be empty");
-    }
-    return newest;
+    return from.stream()
+        .map(index -> store[index])
+        .reduce((newest, candidate) -> candidate.version() > newest.version() ? candidate : newest)
+        .orElseThrow(() -> new IllegalArgumentException("read set must not be empty"));
   }
 
   public int size() {

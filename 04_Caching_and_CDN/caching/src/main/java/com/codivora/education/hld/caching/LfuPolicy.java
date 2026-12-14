@@ -29,14 +29,9 @@ final class LfuPolicy implements EvictionPolicy {
 
   @Override
   public String evictCandidate() {
-    String candidate = null;
-    int min = Integer.MAX_VALUE;
-    for (Map.Entry<String, Integer> entry : frequency.entrySet()) {
-      if (entry.getValue() < min) {
-        min = entry.getValue();
-        candidate = entry.getKey();
-      }
-    }
-    return candidate;
+    return frequency.entrySet().stream()
+        .min(Map.Entry.comparingByValue())
+        .map(Map.Entry::getKey)
+        .orElse(null);
   }
 }

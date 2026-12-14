@@ -1,6 +1,7 @@
 package com.codivora.education.hld.caching;
 
 import java.util.Random;
+import java.util.stream.IntStream;
 
 public final class CachingDemo {
 
@@ -126,10 +127,12 @@ public final class CachingDemo {
     CacheAside store = new CacheAside(cache, db);
     Random random = new Random(42);
     int reads = 10_000;
-    for (int i = 0; i < reads; i++) {
-      int key = random.nextDouble() < 0.92 ? random.nextInt(80) : random.nextInt(5000);
-      store.read("key:" + key);
-    }
+    IntStream.range(0, reads)
+        .forEach(
+            i -> {
+              int key = random.nextDouble() < 0.92 ? random.nextInt(80) : random.nextInt(5000);
+              store.read("key:" + key);
+            });
     double h = cache.hitRatio();
     double blended = h * 1.0 + (1 - h) * 100.0;
     System.out.println("  reads=" + reads + " hits=" + cache.hits() + " misses=" + cache.misses());

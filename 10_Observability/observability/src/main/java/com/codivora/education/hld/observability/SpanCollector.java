@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public final class SpanCollector {
   private final List<Span> spans = new ArrayList<>();
@@ -13,13 +14,7 @@ public final class SpanCollector {
   }
 
   public List<String> distinctTraceIds() {
-    List<String> ids = new ArrayList<>();
-    for (Span span : spans) {
-      if (!ids.contains(span.traceId())) {
-        ids.add(span.traceId());
-      }
-    }
-    return ids;
+    return spans.stream().map(Span::traceId).distinct().collect(Collectors.toList());
   }
 
   public List<String> waterfall(String traceId) {
@@ -35,12 +30,11 @@ public final class SpanCollector {
   }
 
   private long selfTime(Span span) {
-    long childTime = 0;
-    for (Span candidate : spans) {
-      if (span.spanId().equals(candidate.parentSpanId())) {
-        childTime += candidate.durationMs();
-      }
-    }
+    long childTime =
+        spans.stream()
+            .filter(candidate -> span.spanId().equals(candidate.parentSpanId()))
+            .mapToLong(Span::durationMs)
+            .sum();
     return span.durationMs() - childTime;
   }
 

@@ -1,6 +1,7 @@
 package com.codivora.education.hld.storage;
 
 import java.util.BitSet;
+import java.util.stream.IntStream;
 
 public final class BloomFilter {
   private final BitSet bits;
@@ -24,19 +25,12 @@ public final class BloomFilter {
 
   public void add(String key) {
     int[] hashes = doubleHash(key);
-    for (int i = 0; i < numHashes; i++) {
-      bits.set(index(hashes[0], hashes[1], i));
-    }
+    IntStream.range(0, numHashes).forEach(i -> bits.set(index(hashes[0], hashes[1], i)));
   }
 
   public boolean mightContain(String key) {
     int[] hashes = doubleHash(key);
-    for (int i = 0; i < numHashes; i++) {
-      if (!bits.get(index(hashes[0], hashes[1], i))) {
-        return false;
-      }
-    }
-    return true;
+    return IntStream.range(0, numHashes).allMatch(i -> bits.get(index(hashes[0], hashes[1], i)));
   }
 
   public int numBits() {

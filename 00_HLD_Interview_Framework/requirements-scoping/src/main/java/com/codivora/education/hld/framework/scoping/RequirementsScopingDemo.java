@@ -18,10 +18,15 @@ public final class RequirementsScopingDemo {
             new ScopeDecision(
                 "group chat", false, "cut to fit 45 min; fan-out is a later deep-dive"),
             new ScopeDecision("voice/video calls", false, "separate media pipeline, out of scope"));
-    for (ScopeDecision d : scope) {
-      System.out.println(
-          "  [" + (d.inScope() ? "IN " : "OUT") + "] " + d.feature() + " -- " + d.rationale());
-    }
+    scope.forEach(
+        d ->
+            System.out.println(
+                "  ["
+                    + (d.inScope() ? "IN " : "OUT")
+                    + "] "
+                    + d.feature()
+                    + " -- "
+                    + d.rationale()));
     System.out.println();
 
     System.out.println("Non-functional requirements, written AS NUMBERS:");
@@ -66,11 +71,13 @@ public final class RequirementsScopingDemo {
             Symptom.DATA_EXCEEDS_NODE,
             Symptom.WRITES_EXCEED_NODE);
     System.out.println("observed symptoms:");
-    for (Symptom s : observed) System.out.println("  - " + s.description());
+    observed.forEach(s -> System.out.println("  - " + s.description()));
     System.out.println("recommended blocks (deduped, each justified by its trigger):");
-    for (Symptom s : Palette.recommend(observed)) {
-      System.out.println("  + " + s.block().label() + "  <= trigger: " + s.block().trigger());
-    }
+    Palette.recommend(observed)
+        .forEach(
+            s ->
+                System.out.println(
+                    "  + " + s.block().label() + "  <= trigger: " + s.block().trigger()));
     System.out.println();
 
     System.out.println("=== STEP 7: TRADE-OFFS, PRICED (CAP under a partition) ===");
@@ -88,12 +95,13 @@ public final class RequirementsScopingDemo {
                 "A: accept possibly-stale balance",
                 "C (consistency)",
                 "showing a wrong balance is unacceptable even for a moment"));
-    for (TradeoffChoice t : tradeoffs) {
-      System.out.println("  axis: " + t.axis());
-      System.out.println("    A) " + t.optionA());
-      System.out.println("    B) " + t.optionB());
-      System.out.println("    chosen: " + t.chosen() + " -- because " + t.because());
-    }
+    tradeoffs.forEach(
+        t -> {
+          System.out.println("  axis: " + t.axis());
+          System.out.println("    A) " + t.optionA());
+          System.out.println("    B) " + t.optionB());
+          System.out.println("    chosen: " + t.chosen() + " -- because " + t.because());
+        });
     System.out.println();
     System.out.println("Same engineer, opposite CAP choice, each justified by THIS system's need.");
   }

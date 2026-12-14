@@ -6,6 +6,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 
 public final class HashRing {
   private final TreeMap<Long, String> ring = new TreeMap<>();
@@ -16,16 +17,12 @@ public final class HashRing {
       throw new IllegalArgumentException("vnodes must be positive");
     }
     vnodeCounts.put(node, vnodes);
-    for (int i = 0; i < vnodes; i++) {
-      ring.put(hash(node + "#" + i), node);
-    }
+    IntStream.range(0, vnodes).forEach(i -> ring.put(hash(node + "#" + i), node));
   }
 
   public void removeNode(String node) {
     int vnodes = vnodeCounts.getOrDefault(node, 0);
-    for (int i = 0; i < vnodes; i++) {
-      ring.remove(hash(node + "#" + i));
-    }
+    IntStream.range(0, vnodes).forEach(i -> ring.remove(hash(node + "#" + i)));
     vnodeCounts.remove(node);
   }
 

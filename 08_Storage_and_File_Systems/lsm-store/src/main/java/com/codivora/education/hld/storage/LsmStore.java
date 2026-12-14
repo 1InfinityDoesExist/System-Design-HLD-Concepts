@@ -3,8 +3,10 @@ package com.codivora.education.hld.storage;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 public final class LsmStore {
   private final WriteAheadLog wal;
@@ -102,12 +104,8 @@ public final class LsmStore {
         merged.putIfAbsent(row.key(), row);
       }
     }
-    List<Row> survivors = new ArrayList<>();
-    for (Row row : merged.values()) {
-      if (!row.tombstone()) {
-        survivors.add(row);
-      }
-    }
+    List<Row> survivors =
+        merged.values().stream().filter(row -> !row.tombstone()).collect(Collectors.toList());
     ssTables.clear();
     int entriesAfter = survivors.size();
     if (!survivors.isEmpty()) {
@@ -125,9 +123,7 @@ public final class LsmStore {
 
   public List<Row> recoverMemTableFromWal() {
     List<Row> replayed = wal.replay();
-    for (Row row : replayed) {
-      memTable.put(row);
-    }
+    replayed.forEach(memTable::put);
     return replayed;
   }
 
@@ -154,14 +150,10 @@ public final class LsmStore {
     for (Row row : memTable.sortedRows()) {
       visible.put(row.key(), !row.tombstone());
     }
-    List<String> keys = new ArrayList<>();
-    visible.forEach(
-        (key, live) -> {
-          if (live) {
-            keys.add(key);
-          }
-        });
-    return keys;
+    return visible.entrySet().stream()
+        .filter(Map.Entry::getValue)
+        .map(Map.Entry::getKey)
+        .collect(Collectors.toList());
   }
 
   public long flushCount() {
@@ -181,18 +173,17 @@ public final class LsmStore {
   }
 
   public List<String> ssTableSummaries() {
-    List<String> summaries = new ArrayList<>();
-    for (SsTable table : ssTables) {
-      summaries.add(
-          String.format(
-              "SSTable#%d keys=[%s] entries=%d live=%d tombstones=%d sparseIndex=%d",
-              table.id(),
-              table.keyRange(),
-              table.entryCount(),
-              table.liveCount(),
-              table.tombstoneCount(),
-              table.sparseIndexSize()));
-    }
-    return summaries;
+    return ssTables.stream()
+        .map(
+            table ->
+                String.format(
+                    "SSTable#%d keys=[%s] entries=%d live=%d tombstones=%d sparseIndex=%d",
+                    table.id(),
+                    table.keyRange(),
+                    table.entryCount(),
+                    table.liveCount(),
+                    table.tombstoneCount(),
+                    table.sparseIndexSize()))
+        .collect(Collectors.toList());
   }
 }

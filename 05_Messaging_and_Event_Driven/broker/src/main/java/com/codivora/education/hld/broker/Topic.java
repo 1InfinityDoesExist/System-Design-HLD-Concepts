@@ -3,6 +3,7 @@ package com.codivora.education.hld.broker;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 final class Topic {
 
@@ -14,7 +15,7 @@ final class Topic {
     if (partitionCount <= 0) throw new IllegalArgumentException("partitionCount must be positive");
     this.name = name;
     this.partitionCount = partitionCount;
-    for (int i = 0; i < partitionCount; i++) partitions.add(new Partition(name, i));
+    IntStream.range(0, partitionCount).forEach(i -> partitions.add(new Partition(name, i)));
   }
 
   int partitionFor(String key) {

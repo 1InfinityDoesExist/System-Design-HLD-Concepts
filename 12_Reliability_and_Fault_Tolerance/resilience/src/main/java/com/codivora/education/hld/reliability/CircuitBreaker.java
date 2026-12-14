@@ -1,5 +1,8 @@
 package com.codivora.education.hld.reliability;
 
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
 
 public final class CircuitBreaker {
@@ -16,6 +19,7 @@ public final class CircuitBreaker {
   private int consecutiveFailures;
   private long openedAt;
   private boolean trialTaken;
+  private final Map<State, BooleanSupplier> admission = new EnumMap<>(State.class);
 
   public CircuitBreaker(int failureThreshold, long cooldownMillis, LongSupplier clock) {
     if (failureThreshold < 1 || cooldownMillis < 1) {
@@ -24,6 +28,9 @@ public final class CircuitBreaker {
     this.failureThreshold = failureThreshold;
     this.cooldownMillis = cooldownMillis;
     this.clock = clock;
+    admission.put(State.CLOSED, () -> true);
+    admission.put(State.OPEN, () -> false);
+    admission.put(State.HALF_OPEN, this::takeTrial);
   }
 
   public boolean allowRequest() {
@@ -31,11 +38,7 @@ public final class CircuitBreaker {
       state = State.HALF_OPEN;
       trialTaken = false;
     }
-    return switch (state) {
-      case CLOSED -> true;
-      case OPEN -> false;
-      case HALF_OPEN -> takeTrial();
-    };
+    return admission.get(state).getAsBoolean();
   }
 
   public void onSuccess() {

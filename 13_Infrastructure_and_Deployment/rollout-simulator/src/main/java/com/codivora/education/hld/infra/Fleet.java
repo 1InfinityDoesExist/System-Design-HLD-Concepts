@@ -3,6 +3,7 @@ package com.codivora.education.hld.infra;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.IntStream;
 
 public final class Fleet {
   private final int warmupTicks;
@@ -14,18 +15,15 @@ public final class Fleet {
   }
 
   public void launch(AppVersion version, int count) {
-    for (int i = 0; i < count; i++) {
-      pods.add(new Pod(nextId++, version, warmupTicks));
-    }
+    IntStream.range(0, count).forEach(i -> pods.add(new Pod(nextId++, version, warmupTicks)));
   }
 
   public Optional<Pod> retireOne(String channel) {
-    for (int i = 0; i < pods.size(); i++) {
-      if (pods.get(i).version().channel().equals(channel)) {
-        return Optional.of(pods.remove(i));
-      }
-    }
-    return Optional.empty();
+    return IntStream.range(0, pods.size())
+        .filter(i -> pods.get(i).version().channel().equals(channel))
+        .boxed()
+        .findFirst()
+        .map(index -> pods.remove(index.intValue()));
   }
 
   public void tickUntilAllReady() {

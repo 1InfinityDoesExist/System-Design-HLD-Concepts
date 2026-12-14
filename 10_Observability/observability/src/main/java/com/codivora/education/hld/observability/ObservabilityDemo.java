@@ -2,6 +2,7 @@ package com.codivora.education.hld.observability;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 public final class ObservabilityDemo {
   private ObservabilityDemo() {}
@@ -33,9 +34,7 @@ public final class ObservabilityDemo {
   private static void percentilesVersusAverage() {
     section("2. The average is a liar: read p50/p95/p99 from a histogram, not the mean");
     Histogram latency = Histogram.latencySeconds();
-    for (int i = 0; i < 98; i++) {
-      latency.observe(0.020);
-    }
+    IntStream.range(0, 98).forEach(i -> latency.observe(0.020));
     latency.observe(5.0);
     latency.observe(5.0);
     print("100 requests: 98 at 20ms + 2 at 5000ms");
@@ -48,9 +47,7 @@ public final class ObservabilityDemo {
   private static void histogramInternals() {
     section("3. Inside the histogram: cumulative le buckets, _count/_sum, p99 is an ESTIMATE");
     Histogram latency = Histogram.latencySeconds();
-    for (int i = 0; i < 98; i++) {
-      latency.observe(0.020);
-    }
+    IntStream.range(0, 98).forEach(i -> latency.observe(0.020));
     latency.observe(5.0);
     latency.observe(5.0);
     latency.bucketLines().forEach(ObservabilityDemo::print);
@@ -69,13 +66,9 @@ public final class ObservabilityDemo {
   private static void mergeAcrossHosts() {
     section("4. You cannot average p99s across hosts: merge the histograms, then take p99");
     Histogram hostA = Histogram.latencySeconds();
-    for (int i = 0; i < 50; i++) {
-      hostA.observe(0.020);
-    }
+    IntStream.range(0, 50).forEach(i -> hostA.observe(0.020));
     Histogram hostB = Histogram.latencySeconds();
-    for (int i = 0; i < 48; i++) {
-      hostB.observe(0.020);
-    }
+    IntStream.range(0, 48).forEach(i -> hostB.observe(0.020));
     hostB.observe(5.0);
     hostB.observe(5.0);
     double avgOfP99s = (hostA.quantile(0.99) + hostB.quantile(0.99)) / 2;

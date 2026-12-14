@@ -42,9 +42,7 @@ final class WriteBack implements CacheStore {
   }
 
   void flush() {
-    for (String key : dirty) {
-      cache.get(key).ifPresent(value -> db.write(key, value));
-    }
+    dirty.forEach(key -> cache.get(key).ifPresent(value -> db.write(key, value)));
     dirty.clear();
   }
 

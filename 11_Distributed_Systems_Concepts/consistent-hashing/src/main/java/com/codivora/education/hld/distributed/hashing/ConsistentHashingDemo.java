@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public final class ConsistentHashingDemo {
   private static final int KEYS = 10_000;
@@ -92,11 +94,7 @@ public final class ConsistentHashingDemo {
   }
 
   private static List<String> generateKeys() {
-    List<String> keys = new ArrayList<>(KEYS);
-    for (int i = 0; i < KEYS; i++) {
-      keys.add("user:" + i);
-    }
-    return keys;
+    return IntStream.range(0, KEYS).mapToObj(i -> "user:" + i).collect(Collectors.toList());
   }
 
   private static HashRing ringWith(List<String> nodes, int vnodes) {
@@ -106,28 +104,26 @@ public final class ConsistentHashingDemo {
   }
 
   private static Map<String, String> placeModulo(List<String> keys, List<String> nodes) {
-    Map<String, String> placement = new LinkedHashMap<>();
-    for (String key : keys) {
-      int index = (int) Long.remainderUnsigned(HashRing.hash(key), nodes.size());
-      placement.put(key, nodes.get(index));
-    }
-    return placement;
+    return keys.stream()
+        .collect(
+            Collectors.toMap(
+                key -> key,
+                key ->
+                    nodes.get((int) Long.remainderUnsigned(HashRing.hash(key), nodes.size())),
+                (first, second) -> second,
+                LinkedHashMap::new));
   }
 
   private static Map<String, String> placeRing(List<String> keys, HashRing ring) {
-    Map<String, String> placement = new LinkedHashMap<>();
-    for (String key : keys) {
-      placement.put(key, ring.route(key));
-    }
-    return placement;
+    return keys.stream()
+        .collect(
+            Collectors.toMap(
+                key -> key, ring::route, (first, second) -> second, LinkedHashMap::new));
   }
 
   private static Map<String, Integer> load(List<String> keys, HashRing ring) {
-    Map<String, Integer> counts = new TreeMap<>();
-    for (String key : keys) {
-      counts.merge(ring.route(key), 1, Integer::sum);
-    }
-    return counts;
+    return keys.stream()
+        .collect(Collectors.groupingBy(ring::route, TreeMap::new, Collectors.summingInt(key -> 1)));
   }
 
   private static long inheritors(List<String> keys, HashRing ring, String leaving) {

@@ -1,5 +1,6 @@
 package com.codivora.education.hld.storage;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -65,13 +66,7 @@ public final class SsTable {
   }
 
   public int liveCount() {
-    int live = 0;
-    for (Row row : rows) {
-      if (!row.tombstone()) {
-        live++;
-      }
-    }
-    return live;
+    return (int) Arrays.stream(rows).filter(row -> !row.tombstone()).count();
   }
 
   public int tombstoneCount() {

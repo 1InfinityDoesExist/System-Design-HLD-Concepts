@@ -26,24 +26,13 @@ public final class VectorClock {
   }
 
   public void mergeFrom(VectorClock incoming, String receiver) {
-    for (String node : nodes) {
-      slots.put(node, Math.max(slots.get(node), incoming.slots.get(node)));
-    }
+    nodes.forEach(node -> slots.put(node, Math.max(slots.get(node), incoming.slots.get(node))));
     tick(receiver);
   }
 
   public Ordering compareTo(VectorClock other) {
-    boolean anyLess = false;
-    boolean anyGreater = false;
-    for (String node : nodes) {
-      int mine = slots.get(node);
-      int theirs = other.slots.get(node);
-      if (mine < theirs) {
-        anyLess = true;
-      } else if (mine > theirs) {
-        anyGreater = true;
-      }
-    }
+    boolean anyLess = nodes.stream().anyMatch(node -> slots.get(node) < other.slots.get(node));
+    boolean anyGreater = nodes.stream().anyMatch(node -> slots.get(node) > other.slots.get(node));
     if (anyLess && anyGreater) {
       return Ordering.CONCURRENT;
     }

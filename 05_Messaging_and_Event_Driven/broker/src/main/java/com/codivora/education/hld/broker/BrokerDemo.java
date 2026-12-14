@@ -5,6 +5,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public final class BrokerDemo {
 
@@ -29,9 +31,8 @@ public final class BrokerDemo {
     orders.append("order-3", "created");
     orders.append("order-8", "created");
     orders.append("order-8", "paid");
-    for (int p = 0; p < orders.partitionCount(); p++) {
-      System.out.println("  partition " + p + ": " + render(orders.read(p, 0)));
-    }
+    IntStream.range(0, orders.partitionCount())
+        .forEach(p -> System.out.println("  partition " + p + ": " + render(orders.read(p, 0))));
     System.out.println(
         "  order-42 -> partition "
             + orders.partitionFor("order-42")
@@ -51,15 +52,18 @@ public final class BrokerDemo {
             + orders.partitionCount()
             + " partitions):");
     ConsumerGroup workers = new ConsumerGroup("order-workers", orders);
-    for (int p = 0; p < orders.partitionCount(); p++) {
-      int member = p % members;
-      List<Record> batch = workers.poll(p);
-      workers.commit(p, orders.endOffset(p));
-      System.out.println("  member M" + member + " owns partition " + p + " -> " + render(batch));
-    }
+    IntStream.range(0, orders.partitionCount())
+        .forEach(
+            p -> {
+              int member = p % members;
+              List<Record> batch = workers.poll(p);
+              workers.commit(p, orders.endOffset(p));
+              System.out.println(
+                  "  member M" + member + " owns partition " + p + " -> " + render(batch));
+            });
     ConsumerGroup analytics = new ConsumerGroup("analytics", orders);
-    int total = 0;
-    for (int p = 0; p < orders.partitionCount(); p++) total += analytics.poll(p).size();
+    int total =
+        IntStream.range(0, orders.partitionCount()).map(p -> analytics.poll(p).size()).sum();
     System.out.println(
         "group 'analytics' reads the SAME log independently -> "
             + total
@@ -95,10 +99,11 @@ public final class BrokerDemo {
         "  restart: re-poll from committed offset -> "
             + render(redelivered)
             + " (offset 1 redelivered)");
-    for (Record record : redelivered) {
-      apply(record, processed, ledger, idempotent);
-      group.commit(0, record.offset() + 1);
-    }
+    redelivered.forEach(
+        record -> {
+          apply(record, processed, ledger, idempotent);
+          group.commit(0, record.offset() + 1);
+        });
     System.out.println(
         "  ledger applications: "
             + ledger
@@ -120,8 +125,8 @@ public final class BrokerDemo {
   private static void replay(Topic orders) {
     System.out.println("=== REPLAY: a brand-new group reads history from offset 0 ===");
     ConsumerGroup audit = new ConsumerGroup("audit", orders);
-    int replayed = 0;
-    for (int p = 0; p < orders.partitionCount(); p++) replayed += audit.poll(p).size();
+    int replayed =
+        IntStream.range(0, orders.partitionCount()).map(p -> audit.poll(p).size()).sum();
     System.out.println(
         "  group 'audit' replayed "
             + replayed
@@ -129,12 +134,8 @@ public final class BrokerDemo {
   }
 
   private static String render(List<Record> records) {
-    StringBuilder sb = new StringBuilder("[");
-    for (int i = 0; i < records.size(); i++) {
-      Record r = records.get(i);
-      if (i > 0) sb.append(", ");
-      sb.append(r.offset()).append(":").append(r.key()).append("=").append(r.value());
-    }
-    return sb.append("]").toString();
+    return records.stream()
+        .map(r -> r.offset() + ":" + r.key() + "=" + r.value())
+        .collect(Collectors.joining(", ", "[", "]"));
   }
 }

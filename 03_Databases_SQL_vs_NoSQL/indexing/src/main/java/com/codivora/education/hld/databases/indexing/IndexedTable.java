@@ -23,10 +23,7 @@ final class IndexedTable {
   }
 
   LookupResult fullScanPoint(long id) {
-    int found = 0;
-    for (Row row : rows) {
-      if (row.id() == id) found++;
-    }
+    int found = (int) rows.stream().filter(row -> row.id() == id).count();
     return LookupResult.of("full-scan point", rows.size(), found);
   }
 
@@ -41,26 +38,22 @@ final class IndexedTable {
   }
 
   LookupResult fullScanRange(long lo, long hi) {
-    int found = 0;
-    for (Row row : rows) {
-      if (row.id() >= lo && row.id() <= hi) found++;
-    }
-    return LookupResult.of("full-scan range", rows.size(), found);
+    return LookupResult.of("full-scan range", rows.size(), scanCount(lo, hi));
   }
 
   LookupResult hashRange(long lo, long hi) {
-    int found = 0;
-    for (Row row : rows) {
-      if (row.id() >= lo && row.id() <= hi) found++;
-    }
     return LookupResult.unsupported(
-        "hash-index range (no native range -> scan)", rows.size(), found);
+        "hash-index range (no native range -> scan)", rows.size(), scanCount(lo, hi));
   }
 
   LookupResult sortedRange(long lo, long hi) {
     var sub = sortedIndex.subMap(lo, true, hi, true);
     return LookupResult.of(
         "sorted-index range (descend + walk leaves)", logDepth() + sub.size(), sub.size());
+  }
+
+  private int scanCount(long lo, long hi) {
+    return (int) rows.stream().filter(row -> row.id() >= lo && row.id() <= hi).count();
   }
 
   int size() {

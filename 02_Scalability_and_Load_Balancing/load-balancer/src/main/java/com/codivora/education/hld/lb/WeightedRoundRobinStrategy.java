@@ -2,6 +2,7 @@ package com.codivora.education.hld.lb;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 final class WeightedRoundRobinStrategy implements LoadBalancingStrategy {
 
@@ -10,9 +11,9 @@ final class WeightedRoundRobinStrategy implements LoadBalancingStrategy {
 
   WeightedRoundRobinStrategy(List<Server> servers) {
     if (servers.isEmpty()) throw new IllegalArgumentException("servers required");
-    for (Server server : servers) {
-      for (int i = 0; i < server.weight(); i++) expanded.add(server.id());
-    }
+    servers.stream()
+        .flatMap(server -> IntStream.range(0, server.weight()).mapToObj(i -> server.id()))
+        .forEach(expanded::add);
   }
 
   @Override

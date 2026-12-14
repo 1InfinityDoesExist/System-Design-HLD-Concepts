@@ -14,10 +14,11 @@ public final class RaftCluster {
   private final Map<String, Boolean> alive = new LinkedHashMap<>();
 
   public RaftCluster(List<String> ids, int startTerm) {
-    for (String id : ids) {
-      nodes.put(id, new RaftNode(id, startTerm));
-      alive.put(id, true);
-    }
+    ids.forEach(
+        id -> {
+          nodes.put(id, new RaftNode(id, startTerm));
+          alive.put(id, true);
+        });
   }
 
   public int majority() {
@@ -35,11 +36,9 @@ public final class RaftCluster {
   public CommitOutcome leaderReplicate(String leaderId, String entry, List<String> followers) {
     RaftNode leader = nodes.get(leaderId);
     leader.append(entry);
-    for (String follower : followers) {
-      if (alive.get(follower)) {
-        nodes.get(follower).append(entry);
-      }
-    }
+    followers.stream()
+        .filter(alive::get)
+        .forEach(follower -> nodes.get(follower).append(entry));
     List<String> holders =
         nodes.values().stream().filter(node -> node.hasEntry(entry)).map(RaftNode::id).toList();
     boolean committed = holders.size() >= majority();
@@ -56,17 +55,17 @@ public final class RaftCluster {
     int newTerm = highestAliveTerm() + 1;
     candidate.setTerm(newTerm);
     candidate.setRole(RaftNode.Role.CANDIDATE);
-    int votes = 1;
-    for (RaftNode voter : nodes.values()) {
-      if (voter.id().equals(candidateId) || !alive.get(voter.id())) {
-        continue;
-      }
-      if (candidate.log().size() >= voter.log().size()) {
-        votes++;
-        voter.setTerm(newTerm);
-        voter.setRole(RaftNode.Role.FOLLOWER);
-      }
-    }
+    List<RaftNode> grantingVoters =
+        nodes.values().stream()
+            .filter(voter -> !voter.id().equals(candidateId) && alive.get(voter.id()))
+            .filter(voter -> candidate.log().size() >= voter.log().size())
+            .toList();
+    grantingVoters.forEach(
+        voter -> {
+          voter.setTerm(newTerm);
+          voter.setRole(RaftNode.Role.FOLLOWER);
+        });
+    int votes = 1 + grantingVoters.size();
     boolean won = votes >= majority();
     if (won) {
       candidate.setRole(RaftNode.Role.LEADER);

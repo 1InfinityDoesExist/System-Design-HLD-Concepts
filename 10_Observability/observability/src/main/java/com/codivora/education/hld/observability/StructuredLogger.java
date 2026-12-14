@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public final class StructuredLogger {
   public enum Level {
@@ -43,15 +44,8 @@ public final class StructuredLogger {
   }
 
   private static String toJson(Map<String, String> fields) {
-    StringBuilder sb = new StringBuilder("{");
-    boolean first = true;
-    for (Map.Entry<String, String> entry : fields.entrySet()) {
-      if (!first) {
-        sb.append(',');
-      }
-      sb.append('"').append(entry.getKey()).append("\":\"").append(entry.getValue()).append('"');
-      first = false;
-    }
-    return sb.append('}').toString();
+    return fields.entrySet().stream()
+        .map(entry -> "\"" + entry.getKey() + "\":\"" + entry.getValue() + "\"")
+        .collect(Collectors.joining(",", "{", "}"));
   }
 }

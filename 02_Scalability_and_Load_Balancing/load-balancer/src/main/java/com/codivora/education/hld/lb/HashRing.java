@@ -2,6 +2,7 @@ package com.codivora.education.hld.lb;
 
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.IntStream;
 
 final class HashRing {
 
@@ -14,15 +15,11 @@ final class HashRing {
   }
 
   void addNode(String serverId) {
-    for (int i = 0; i < virtualNodes; i++) {
-      ring.put(hash(serverId + "#vn" + i), serverId);
-    }
+    IntStream.range(0, virtualNodes).forEach(i -> ring.put(hash(serverId + "#vn" + i), serverId));
   }
 
   void removeNode(String serverId) {
-    for (int i = 0; i < virtualNodes; i++) {
-      ring.remove(hash(serverId + "#vn" + i));
-    }
+    IntStream.range(0, virtualNodes).forEach(i -> ring.remove(hash(serverId + "#vn" + i)));
   }
 
   String route(String key) {

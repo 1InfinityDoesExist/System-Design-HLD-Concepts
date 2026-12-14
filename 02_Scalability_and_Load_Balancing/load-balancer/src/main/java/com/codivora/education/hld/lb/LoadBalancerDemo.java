@@ -1,9 +1,10 @@
 package com.codivora.education.hld.lb;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public final class LoadBalancerDemo {
 
@@ -38,10 +39,10 @@ public final class LoadBalancerDemo {
   }
 
   private static List<Request> mixedCostRequests() {
-    List<Request> requests = new ArrayList<>();
     int[] costs = {10, 1, 1};
-    for (int i = 0; i < 12; i++) requests.add(new Request("c" + i, costs[i % 3]));
-    return requests;
+    return IntStream.range(0, 12)
+        .mapToObj(i -> new Request("c" + i, costs[i % 3]))
+        .collect(Collectors.toList());
   }
 
   private static void report(LoadBalancingStrategy strategy, List<Request> requests, String note) {
@@ -53,10 +54,12 @@ public final class LoadBalancerDemo {
       load.merge(server, request.cost(), Integer::sum);
     }
     System.out.println("-- " + strategy.name() + " --");
-    for (String server : count.keySet()) {
-      System.out.println(
-          "  " + server + ": count=" + count.get(server) + " load=" + load.get(server));
-    }
+    count
+        .keySet()
+        .forEach(
+            server ->
+                System.out.println(
+                    "  " + server + ": count=" + count.get(server) + " load=" + load.get(server)));
     System.out.println("  -> " + note);
     System.out.println();
   }
@@ -64,23 +67,24 @@ public final class LoadBalancerDemo {
   private static void stickiness() {
     System.out.println("=== CONSISTENT-HASH: same key -> same server (cache/affinity) ===");
     ConsistentHashStrategy ch = new ConsistentHashStrategy(UNIFORM, 200);
-    for (String key : List.of("user:alice", "user:bob", "user:carol")) {
-      String first = ch.route(new Request(key, 1));
-      String again = ch.route(new Request(key, 1));
-      System.out.println("  " + key + " -> " + first + " (repeat -> " + again + ")");
-    }
+    List.of("user:alice", "user:bob", "user:carol")
+        .forEach(
+            key -> {
+              String first = ch.route(new Request(key, 1));
+              String again = ch.route(new Request(key, 1));
+              System.out.println("  " + key + " -> " + first + " (repeat -> " + again + ")");
+            });
     Map<String, Integer> dist = new LinkedHashMap<>();
-    for (int i = 0; i < 3000; i++) {
-      dist.merge(ch.route(new Request("key:" + i, 1)), 1, Integer::sum);
-    }
+    IntStream.range(0, 3000)
+        .forEach(i -> dist.merge(ch.route(new Request("key:" + i, 1)), 1, Integer::sum));
     System.out.println("  3000 keys spread across ring (200 vnodes/node): " + dist);
     System.out.println();
   }
 
   private static void remapComparison() {
     System.out.println("=== MOD-N vs RING: keys remapped when adding web-4 (3 -> 4 nodes) ===");
-    List<String> keys = new ArrayList<>();
-    for (int i = 0; i < 10_000; i++) keys.add("user:" + i);
+    List<String> keys =
+        IntStream.range(0, 10_000).mapToObj(i -> "user:" + i).collect(Collectors.toList());
 
     List<String> before = List.of("web-1", "web-2", "web-3");
     List<String> after = List.of("web-1", "web-2", "web-3", "web-4");
@@ -95,10 +99,11 @@ public final class LoadBalancerDemo {
     before.forEach(ringBefore::addNode);
     HashRing ringAfter = new HashRing(200);
     after.forEach(ringAfter::addNode);
-    int ringMoved = 0;
-    for (String key : keys) {
-      if (!ringBefore.route(key).equals(ringAfter.route(key))) ringMoved++;
-    }
+    int ringMoved =
+        (int)
+            keys.stream()
+                .filter(key -> !ringBefore.route(key).equals(ringAfter.route(key)))
+                .count();
     System.out.println(
         "  ring    : "
             + pct(ringMoved, keys.size())
@@ -107,13 +112,14 @@ public final class LoadBalancerDemo {
   }
 
   private static int modNMoved(List<String> keys, List<String> before, List<String> after) {
-    int moved = 0;
-    for (String key : keys) {
-      String b = before.get((int) (HashRing.hash(key) % before.size()));
-      String a = after.get((int) (HashRing.hash(key) % after.size()));
-      if (!b.equals(a)) moved++;
-    }
-    return moved;
+    return (int)
+        keys.stream()
+            .filter(
+                key ->
+                    !before
+                        .get((int) (HashRing.hash(key) % before.size()))
+                        .equals(after.get((int) (HashRing.hash(key) % after.size()))))
+            .count();
   }
 
   private static String pct(int part, int total) {

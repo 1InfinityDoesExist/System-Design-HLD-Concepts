@@ -9,7 +9,7 @@ final class ConsistentHashStrategy implements LoadBalancingStrategy {
   ConsistentHashStrategy(List<Server> servers, int virtualNodes) {
     if (servers.isEmpty()) throw new IllegalArgumentException("servers required");
     this.ring = new HashRing(virtualNodes);
-    for (Server server : servers) ring.addNode(server.id());
+    servers.forEach(server -> ring.addNode(server.id()));
   }
 
   @Override

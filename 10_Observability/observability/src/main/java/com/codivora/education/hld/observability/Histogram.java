@@ -2,6 +2,8 @@ package com.codivora.education.hld.observability;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public final class Histogram {
   private final double[] bounds;
@@ -22,11 +24,9 @@ public final class Histogram {
   }
 
   public void observe(double value) {
-    for (int i = 0; i < bounds.length; i++) {
-      if (value <= bounds[i]) {
-        cumulative[i]++;
-      }
-    }
+    IntStream.range(0, bounds.length)
+        .filter(i -> value <= bounds[i])
+        .forEach(i -> cumulative[i]++);
     count++;
     sum += value;
   }
@@ -74,19 +74,19 @@ public final class Histogram {
       throw new IllegalArgumentException("histograms must share bucket boundaries to merge");
     }
     Histogram merged = new Histogram(bounds);
-    for (int i = 0; i < bounds.length; i++) {
-      merged.cumulative[i] = cumulative[i] + other.cumulative[i];
-    }
+    IntStream.range(0, bounds.length)
+        .forEach(i -> merged.cumulative[i] = cumulative[i] + other.cumulative[i]);
     merged.count = count + other.count;
     merged.sum = sum + other.sum;
     return merged;
   }
 
   public List<String> bucketLines() {
-    List<String> lines = new ArrayList<>();
-    for (int i = 0; i < bounds.length; i++) {
-      lines.add(String.format("le=%-6s cumulativeCount=%d", trim(bounds[i]), cumulative[i]));
-    }
+    List<String> lines =
+        IntStream.range(0, bounds.length)
+            .mapToObj(
+                i -> String.format("le=%-6s cumulativeCount=%d", trim(bounds[i]), cumulative[i]))
+            .collect(Collectors.toCollection(ArrayList::new));
     lines.add(String.format("le=+Inf  cumulativeCount=%d", count));
     return lines;
   }

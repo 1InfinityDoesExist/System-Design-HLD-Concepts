@@ -1,9 +1,10 @@
 package com.codivora.education.hld.security.password;
 
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 public final class PasswordDemo {
   private static final String SHARED_PASSWORD = "sunshine";
@@ -97,10 +98,13 @@ public final class PasswordDemo {
     section("6. Rainbow table: precompute beats unsalted hashes, per-user salt defeats it");
     String[] dictionary = {"123456", "password", "sunshine", "qwerty", "letmein"};
     byte[] noSalt = new byte[0];
-    Map<String, String> precomputed = new HashMap<>();
-    for (String candidate : dictionary) {
-      precomputed.put(hex(FastHasher.sha256(candidate, noSalt)), candidate);
-    }
+    Map<String, String> precomputed =
+        Arrays.stream(dictionary)
+            .collect(
+                Collectors.toMap(
+                    candidate -> hex(FastHasher.sha256(candidate, noSalt)),
+                    candidate -> candidate,
+                    (first, second) -> second));
     print("attacker precomputed sha256 for " + dictionary.length + " common passwords");
 
     String unsaltedStolen = hex(FastHasher.sha256(SHARED_PASSWORD, noSalt));

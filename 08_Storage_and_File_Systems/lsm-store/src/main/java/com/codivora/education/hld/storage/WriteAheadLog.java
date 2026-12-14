@@ -6,8 +6,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public final class WriteAheadLog {
   private final Path path;
@@ -34,23 +34,19 @@ public final class WriteAheadLog {
   }
 
   public List<Row> replay() {
-    List<Row> rows = new ArrayList<>();
     try {
-      for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
-        if (line.isBlank()) {
-          continue;
-        }
-        String[] parts = line.split("\t", 3);
-        if (parts[0].equals("DEL")) {
-          rows.add(Row.tombstone(parts[1]));
-        } else {
-          rows.add(Row.live(parts[1], parts[2]));
-        }
-      }
+      return Files.readAllLines(path, StandardCharsets.UTF_8).stream()
+          .filter(line -> !line.isBlank())
+          .map(WriteAheadLog::parse)
+          .collect(Collectors.toList());
     } catch (IOException e) {
       throw new UncheckedIOException(e);
     }
-    return rows;
+  }
+
+  private static Row parse(String line) {
+    String[] parts = line.split("\t", 3);
+    return parts[0].equals("DEL") ? Row.tombstone(parts[1]) : Row.live(parts[1], parts[2]);
   }
 
   public void truncate() {

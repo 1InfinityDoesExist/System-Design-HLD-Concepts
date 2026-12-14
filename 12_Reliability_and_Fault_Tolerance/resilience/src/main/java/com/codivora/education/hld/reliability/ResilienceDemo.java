@@ -1,7 +1,10 @@
 package com.codivora.education.hld.reliability;
 
+import java.util.Arrays;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public final class ResilienceDemo {
   private ResilienceDemo() {}
@@ -46,10 +49,10 @@ public final class ResilienceDemo {
             + policy.isRetryable(409)
             + " (never retry a 4xx: your request is wrong, again won't help)");
 
-    StringBuilder schedule = new StringBuilder();
-    for (int attempt = 1; attempt <= policy.maxAttempts(); attempt++) {
-      schedule.append(policy.exponentialDelay(attempt)).append(attempt == 5 ? "" : ", ");
-    }
+    String schedule =
+        IntStream.rangeClosed(1, policy.maxAttempts())
+            .mapToObj(attempt -> String.valueOf(policy.exponentialDelay(attempt)))
+            .collect(Collectors.joining(", "));
     print("backoff schedule (ms) = " + schedule + " (capped)");
 
     retryStorm(policy);
@@ -151,15 +154,8 @@ public final class ResilienceDemo {
   private static void bulkheadArmor() {
     section("4. Bulkhead: one slow dependency drowns only its own compartment");
     Bulkhead shared = new Bulkhead("shared", 40);
-    for (int i = 0; i < 40; i++) {
-      shared.tryAcquire();
-    }
-    int sharedCheckout = 0;
-    for (int i = 0; i < 30; i++) {
-      if (shared.tryAcquire()) {
-        sharedCheckout++;
-      }
-    }
+    IntStream.range(0, 40).forEach(i -> shared.tryAcquire());
+    int sharedCheckout = (int) IntStream.range(0, 30).filter(i -> shared.tryAcquire()).count();
     print(
         "SHARED pool(40): recommendations floods all 40 -> checkout served "
             + sharedCheckout
@@ -167,15 +163,8 @@ public final class ResilienceDemo {
 
     Bulkhead recommendations = new Bulkhead("recommendations", 10);
     Bulkhead checkout = new Bulkhead("checkout", 30);
-    for (int i = 0; i < 40; i++) {
-      recommendations.tryAcquire();
-    }
-    int isolatedCheckout = 0;
-    for (int i = 0; i < 30; i++) {
-      if (checkout.tryAcquire()) {
-        isolatedCheckout++;
-      }
-    }
+    IntStream.range(0, 40).forEach(i -> recommendations.tryAcquire());
+    int isolatedCheckout = (int) IntStream.range(0, 30).filter(i -> checkout.tryAcquire()).count();
     print(
         "BULKHEAD: recommendations(10) fills + rejects "
             + recommendations.rejected()
@@ -185,11 +174,7 @@ public final class ResilienceDemo {
   }
 
   private static int max(int[] values) {
-    int best = 0;
-    for (int value : values) {
-      best = Math.max(best, value);
-    }
-    return best;
+    return Arrays.stream(values).max().orElse(0);
   }
 
   private static void section(String title) {

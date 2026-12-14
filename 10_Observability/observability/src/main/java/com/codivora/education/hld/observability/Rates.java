@@ -1,6 +1,7 @@
 package com.codivora.education.hld.observability;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 public final class Rates {
   private Rates() {}
@@ -11,12 +12,15 @@ public final class Rates {
     if (samples.size() < 2) {
       throw new IllegalArgumentException("need at least two scrapes for a rate");
     }
-    long increase = 0;
-    for (int i = 1; i < samples.size(); i++) {
-      long previous = samples.get(i - 1).counterValue();
-      long current = samples.get(i).counterValue();
-      increase += current >= previous ? current - previous : current;
-    }
+    long increase =
+        IntStream.range(1, samples.size())
+            .mapToLong(
+                i -> {
+                  long previous = samples.get(i - 1).counterValue();
+                  long current = samples.get(i).counterValue();
+                  return current >= previous ? current - previous : current;
+                })
+            .sum();
     long windowSeconds =
         samples.get(samples.size() - 1).epochSeconds() - samples.get(0).epochSeconds();
     if (windowSeconds <= 0) {

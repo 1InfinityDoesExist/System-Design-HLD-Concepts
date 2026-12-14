@@ -10,7 +10,7 @@ final class LeastConnectionsStrategy implements LoadBalancingStrategy {
 
   LeastConnectionsStrategy(List<Server> servers) {
     if (servers.isEmpty()) throw new IllegalArgumentException("servers required");
-    for (Server server : servers) activeLoad.put(server.id(), 0);
+    servers.forEach(server -> activeLoad.put(server.id(), 0));
   }
 
   @Override
@@ -20,14 +20,11 @@ final class LeastConnectionsStrategy implements LoadBalancingStrategy {
 
   @Override
   public String route(Request request) {
-    String chosen = null;
-    int min = Integer.MAX_VALUE;
-    for (Map.Entry<String, Integer> entry : activeLoad.entrySet()) {
-      if (entry.getValue() < min) {
-        min = entry.getValue();
-        chosen = entry.getKey();
-      }
-    }
+    String chosen =
+        activeLoad.entrySet().stream()
+            .min(Map.Entry.comparingByValue())
+            .map(Map.Entry::getKey)
+            .orElseThrow();
     activeLoad.merge(chosen, request.cost(), Integer::sum);
     return chosen;
   }
